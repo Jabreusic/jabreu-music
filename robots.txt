@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jabreusic.github.io/jabreu-music/sitemap.xml
