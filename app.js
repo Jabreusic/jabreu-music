@@ -1,6 +1,17 @@
 'use strict';
 const q=(s,el=document)=>el.querySelector(s), qa=(s,el=document)=>[...el.querySelectorAll(s)];
-const searchNorm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Keep navigation independent of the music and video catalogues.
+(()=>{
+  const button=q('#navToggle'), links=q('#navLinks');
+  if(!button || !links) return;
+  const setOpen=open=>{links.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open))};
+  button.addEventListener('click',()=>setOpen(!links.classList.contains('open')));
+  qa('a',links).forEach(a=>a.addEventListener('click',()=>setOpen(false)));
+  document.addEventListener('click',e=>{if(links.classList.contains('open') && !links.contains(e.target) && !button.contains(e.target))setOpen(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&links.classList.contains('open')){setOpen(false);button.focus()}});
+  window.matchMedia('(max-width:650px)').addEventListener('change',()=>setOpen(false));
+})();
+const searchNorm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const audio=q('#audio'),player=q('#player'),heroPlay=q('#heroPlay');
 const allTracks=CATALOG.music.map((_,i)=>i).filter(i=>!!CATALOG.music[i].preview);
 const initial=Number(player.dataset.initialTrack);
@@ -71,11 +82,10 @@ q('#trackSearch').addEventListener('input',()=>showTracks(true));
 qa('[data-track-filter]').forEach(b=>b.addEventListener('click',()=>{trackFilter=b.dataset.trackFilter;qa('[data-track-filter]').forEach(x=>x.setAttribute('aria-pressed',x===b));showTracks(true)}));
 q('#trackMore').addEventListener('click',()=>{trackLimit+=12;showTracks()});showTracks();
 let videoFilter='all',videoLimit=9;
-function showVideos(reset=false){if(reset)videoLimit=9;let term=searchNorm(q('#videoSearch').value);let cards=qa('.video-card');let m=cards.filter(c=>(videoFilter==='all'||c.dataset.kind===videoFilter)&&searchNorm(c.dataset.title).includes(term));cards.forEach(c=>c.hidden=!m.slice(0,videoLimit).includes(c));q('#videoCount').textContent=m.length+(m.length===1?' título':' títulos');q('#videoMore').hidden=m.length<=videoLimit;q('#videoEmpty').hidden=!!m.length}
+function showVideos(reset=false){if(reset)videoLimit=9;let term=searchNorm(q('#videoSearch').value);let cards=qa('#videos .video-card[data-title][data-kind]');let m=cards.filter(c=>(videoFilter==='all'||c.dataset.kind===videoFilter)&&searchNorm(c.dataset.title).includes(term));cards.forEach(c=>c.hidden=!m.slice(0,videoLimit).includes(c));q('#videoCount').textContent=m.length+(m.length===1?' título':' títulos');q('#videoMore').hidden=m.length<=videoLimit;q('#videoEmpty').hidden=!!m.length}
 q('#videoSearch').addEventListener('input',()=>showVideos(true));qa('[data-video-filter]').forEach(b=>b.addEventListener('click',()=>{videoFilter=b.dataset.videoFilter;qa('[data-video-filter]').forEach(x=>x.setAttribute('aria-pressed',x===b));showVideos(true)}));q('#videoMore').addEventListener('click',()=>{videoLimit+=12;showVideos()});showVideos();
 const modal=q('#videoModal'), frame=q('#videoFrame');
 qa('[data-video]').forEach(b=>b.addEventListener('click',()=>{const v=CATALOG.videos.find(v=>v.id===b.dataset.video);if(!v)return;pause();q('#modalTitle').textContent=v.title;q('#openYoutube').href='https://www.youtube.com/watch?v='+v.id;frame.src='https://www.youtube-nocookie.com/embed/'+v.id+'?autoplay=1&rel=0';modal.showModal()}));q('#closeModal').addEventListener('click',()=>modal.close());modal.addEventListener('close',()=>frame.removeAttribute('src'));modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
-q('#navToggle').addEventListener('click',()=>{let open=q('#navLinks').classList.toggle('open');q('#navToggle').setAttribute('aria-expanded',open)});qa('#navLinks a').forEach(a=>a.addEventListener('click',()=>{q('#navLinks').classList.remove('open');q('#navToggle').setAttribute('aria-expanded','false')}));
 
 // Attempt audible autoplay on entrance; browsers that require a gesture keep the preloaded player visible.
 if(queue.length){selectTrack(queue[0]);start(queue[0],{autoplay:true})}else{player.hidden=true;heroPlay.disabled=true}
