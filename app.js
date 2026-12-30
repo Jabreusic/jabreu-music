@@ -87,5 +87,7 @@ q('#videoSearch').addEventListener('input',()=>showVideos(true));qa('[data-video
 const modal=q('#videoModal'), frame=q('#videoFrame');
 qa('[data-video]').forEach(b=>b.addEventListener('click',()=>{const v=CATALOG.videos.find(v=>v.id===b.dataset.video);if(!v)return;pause();q('#modalTitle').textContent=v.title;q('#openYoutube').href='https://www.youtube.com/watch?v='+v.id;frame.src='https://www.youtube-nocookie.com/embed/'+v.id+'?autoplay=1&rel=0';modal.showModal()}));q('#closeModal').addEventListener('click',()=>modal.close());modal.addEventListener('close',()=>frame.removeAttribute('src'));modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 
-// Attempt audible autoplay on entrance; browsers that require a gesture keep the preloaded player visible.
-if(queue.length){selectTrack(queue[0]);start(queue[0],{autoplay:true})}else{player.hidden=true;heroPlay.disabled=true}
+// Keep browsing quiet; the existing player opens only when the visitor explicitly elects to listen.
+player.hidden=true;
+if(!queue.length)heroPlay.disabled=true;
+else status("Pulsa reproducir para escuchar.");
